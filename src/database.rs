@@ -21,7 +21,10 @@ impl Database {
     // TODO:
     // Create a new empty archive. The map should have `BUCKETS` buckets.
     pub fn new() -> Self {
-        todo!()
+        Database {
+            reverse_index: ConcurrentMultiMap::new(BUCKETS),
+            blob_store: Mutex::new(Vec::new()),
+        }
     }
 
     // TODO:
@@ -33,17 +36,32 @@ impl Database {
     //    converting to lowercase or removing numerals.
     // 3. Add the document to the blob store
     pub fn publish(&self, doc: String) -> usize {
-        todo!()
+        // 1. Generate unique identifier (current length of blob_store)
+        let mut blob_store = self.blob_store.lock().unwrap();
+        let id = blob_store.len();
+
+        // 2. Split document into words and update reverse index
+        for word in doc.split_whitespace() {
+            let word_lower = word.to_lowercase();
+            self.reverse_index.set(word_lower, id);
+        }
+
+        // 3. Add document to blob store
+        blob_store.push(doc);
+
+        id
     }
     // TODO:
     // Use the reverse index to get the set of documents that contain the given word.
     pub fn search(&self, word: &str) -> Vec<usize> {
-        todo!()
+        let word_lower = word.to_lowercase();
+        self.reverse_index.get(&word_lower)
     }
     // TODO:
     // Retrieve the document with the given id from the blob store.
     // Return None if the given id is invalid.
     pub fn retrieve(&self, id: usize) -> Option<String> {
-        todo!()
+        let blob_store = self.blob_store.lock().unwrap();
+        blob_store.get(id).cloned()
     }
 }
